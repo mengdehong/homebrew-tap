@@ -10,10 +10,10 @@ if release["draft"] or release["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d
 
 cask = Path("Casks/giligili.rb")
 version = tag[1:]
-if cask.exists():
-    current = re.search(r'version "([\d.]+)"', cask.read_text())[1]
-    if tuple(map(int, version.split("."))) <= tuple(map(int, current.split("."))):
-        sys.exit(0)
+source = cask.read_text()
+current = re.search(r'version "([\d.]+)"', source)[1]
+if tuple(map(int, version.split("."))) <= tuple(map(int, current.split("."))):
+    sys.exit(0)
 
 
 def checksum(arch):
@@ -27,28 +27,11 @@ def checksum(arch):
     return digest[1]
 
 
-cask.write_text(f'''cask "giligili" do
-  arch arm: "arm64", intel: "x64"
-
-  version "{version}"
-  sha256 arm:   "{checksum('arm64')}",
-         intel: "{checksum('x64')}"
-
-  url "https://github.com/mengdehong/GiliGili/releases/download/v#{{version}}/giligili-macos-#{{arch}}.dmg",
-      verified: "github.com/mengdehong/GiliGili/"
-  name "GiliGili"
-  desc "Native Bilibili client"
-  homepage "https://giligili.wenmou.top/"
-
-  depends_on macos: ">= :monterey"
-
-  app "GiliGili.app"
-  binary "#{{appdir}}/GiliGili.app/Contents/MacOS/giligili", target: "gili"
-  binary "#{{appdir}}/GiliGili.app/Contents/MacOS/giligili"
-
-  caveats <<~EOS
-    GiliGili is not notarized by Apple. macOS may block the first launch.
-    Verify the download source before allowing the app in System Settings.
-  EOS
-end
-''')
+updated, count = re.subn(
+    r'  version "[\d.]+"\n  sha256 arm:   "[0-9a-f]{64}",\n         intel: "[0-9a-f]{64}"',
+    f'''  version "{version}"\n  sha256 arm:   "{checksum('arm64')}",\n         intel: "{checksum('x64')}"''',
+    source,
+)
+if count != 1:
+    sys.exit("Unexpected cask format")
+cask.write_text(updated)

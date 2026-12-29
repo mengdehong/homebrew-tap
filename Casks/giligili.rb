@@ -5,13 +5,12 @@ cask "giligili" do
   sha256 arm:   "7b79a02056778f95bdfd75a22ccf28d6628b6421ead6262814522c97d0aeb8f1",
          intel: "5de09f1d6e6893ba6dd9cba5916e189211b50789946c7b1803dabe9c693d9229"
 
-  url "https://github.com/mengdehong/GiliGili/releases/download/v#{version}/giligili-macos-#{arch}.dmg",
-      verified: "github.com/mengdehong/GiliGili/"
+  url "https://github.com/mengdehong/GiliGili/releases/download/v#{version}/giligili-macos-#{arch}.dmg"
   name "GiliGili"
   desc "Native Bilibili client"
   homepage "https://giligili.wenmou.top/"
 
-  depends_on macos: ">= :monterey"
+  depends_on macos: :monterey
 
   app "GiliGili.app"
   binary "#{appdir}/GiliGili.app/Contents/MacOS/giligili", target: "gili"
