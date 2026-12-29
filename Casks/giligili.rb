@@ -10,6 +10,7 @@ cask "giligili" do
   desc "Native Bilibili client"
   homepage "https://giligili.wenmou.top/"
 
+  auto_updates true
   depends_on macos: :monterey
 
   app "GiliGili.app"
