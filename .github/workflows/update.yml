@@ -19,7 +19,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api repos/mengdehong/GiliGili/releases/latest | python3 update.py
+          gh api 'repos/mengdehong/GiliGili/releases?per_page=100' | python3 update.py
           if git diff --quiet -- Casks/giligili.rb; then exit 0; fi
           ruby -c Casks/giligili.rb
           git config user.name 'github-actions[bot]'

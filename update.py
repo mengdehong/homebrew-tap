@@ -3,10 +3,16 @@ import re
 import sys
 from pathlib import Path
 
-release = json.load(sys.stdin)
-tag = release["tag_name"]
-if release["draft"] or release["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
-    raise SystemExit("Expected a published stable GiliGili release")
+required = {"giligili-macos-arm64.dmg", "giligili-macos-x64.dmg"}
+for release in json.load(sys.stdin):
+    tag = release["tag_name"]
+    if release["draft"] or release["prerelease"] or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+        continue
+    assets = {asset["name"]: asset for asset in release["assets"]}
+    if required.issubset(assets):
+        break
+else:
+    raise SystemExit("No published stable release with both macOS disk images")
 
 cask = Path("Casks/giligili.rb")
 version = tag[1:]
@@ -18,9 +24,7 @@ if tuple(map(int, version.split("."))) <= tuple(map(int, current.split("."))):
 
 def checksum(arch):
     name = f"giligili-macos-{arch}.dmg"
-    asset = next((a for a in release["assets"] if a["name"] == name), None)
-    if not asset:
-        sys.exit(f"Missing {name}")
+    asset = assets[name]
     digest = re.fullmatch(r"sha256:([0-9a-f]{64})", asset["digest"] or "")
     if not digest or asset["state"] != "uploaded" or asset["size"] <= 0:
         sys.exit(f"Invalid release asset: {name}")
