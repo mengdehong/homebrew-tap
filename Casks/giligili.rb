@@ -21,6 +21,9 @@ cask "giligili" do
     if [ "$#" -eq 0 ]; then
       exec /usr/bin/open -a "$app"
     fi
+    case "$1" in
+      tui|web) exec "$app/Contents/MacOS/giligili" "$@" ;;
+    esac
     if [ "$#" -eq 2 ] && [ "$1" = --open-file ] && [ -n "$2" ]; then
       case "$2" in
         /*) file=$2 ;;
@@ -33,7 +36,7 @@ cask "giligili" do
         [Bb][Ii][Ll][Ii][Bb][Ii][Ll][Ii]://*|[Ff][Ii][Ll][Ee]://*) exec /usr/bin/open -a "$app" -u "$1" ;;
       esac
     fi
-    echo 'Usage: gili [--open-file PATH | URL]' >&2
+    echo 'Usage: gili [tui [ARGS...] | web [ARGS...] | --open-file PATH | URL]' >&2
     exit 2
   SH
   generated_script "gili", content: launcher

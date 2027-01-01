@@ -1,20 +1,28 @@
 name: Update GiliGili
 on:
+  push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency: update-giligili
+  contents: read
 
 jobs:
   update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    concurrency: update-giligili
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Sync latest stable release
+        id: sync
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -27,3 +35,36 @@ jobs:
           git add Casks/giligili.rb
           git commit -m "chore: update GiliGili to $(awk -F'"' '/^  version / {print $2}' Casks/giligili.rb)"
           git push
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  install:
+    needs: update
+    if: >-
+      ${{ !cancelled() && (
+        needs.update.result == 'skipped' ||
+        needs.update.outputs.revision != '' ||
+        github.event_name == 'workflow_dispatch'
+      ) }}
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.update.outputs.revision || github.sha }}
+          persist-credentials: false
+      - name: Install the checked-out cask
+        run: |
+          mkdir "$RUNNER_TEMP/Test Applications"
+          brew tap gilitest/launcher "file://$GITHUB_WORKSPACE"
+          brew trust --cask gilitest/launcher/giligili
+          brew install --cask --appdir="$RUNNER_TEMP/Test Applications" gilitest/launcher/giligili
+      - name: Allow the unnotarized test copy to run
+        run: xattr -dr com.apple.quarantine "$RUNNER_TEMP/Test Applications/GiliGili.app"
+      - name: Check both Homebrew launchers
+        shell: bash
+        run: |
+          bin="$(brew --prefix)/bin"
+          for name in gili giligili; do
+            "$bin/$name" tui --help | grep -F -- '--kitty'
+            "$bin/$name" web --help | grep -F -- '--no-open'
+          done
