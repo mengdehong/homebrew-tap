@@ -44,6 +44,7 @@ cask "giligili" do
   bin = HOMEBREW_PREFIX/"bin"
   local_bin = Pathname(Dir.home)/".local/bin"
   executable = appdir/"GiliGili.app/Contents/MacOS/giligili"
+  appdir_option = " --appdir=#{Shellwords.escape(appdir.to_s)}" unless appdir.to_s == "/Applications"
   preflight_steps do
     run "/bin/sh", args: ["-c", <<~SH, "giligili", bin]
       for name in gili giligili; do
@@ -53,6 +54,14 @@ cask "giligili" do
         fi
       done
     SH
+    unless ARGV.intersect?(%w[--adopt --force -f])
+      if_path_exists executable do
+        warn <<~EOS
+          GiliGili.app already exists. To keep it and let Homebrew manage it, run:
+            brew install --cask --adopt#{appdir_option} mengdehong/tap/giligili
+        EOS
+      end
+    end
   end
 
   postflight_steps do
